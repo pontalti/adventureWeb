@@ -1,0 +1,120 @@
+<!-- error() is checked first: a resource in error throws on value() -->
+@if (problem(); as problem) {
+  <main class="game game--message" role="alert">
+    <mat-icon aria-hidden="true">{{
+      problem.status === 404 ? 'search_off' : 'cloud_off'
+    }}</mat-icon>
+    <h1>{{ problem.status === 404 ? 'Adventure not found' : (problem.title ?? 'Error') }}</h1>
+    <p>{{ problem.detail }}</p>
+    <div class="ending__actions">
+      <a matButton="outlined" routerLink="/">Back to Library</a>
+      @if (problem.status !== 404) {
+        <button matButton="filled" type="button" class="begin-quest" (click)="game.reload()">
+          Try again
+        </button>
+      }
+    </div>
+  </main>
+} @else if (game.hasValue()) {
+  @let current = game.value();
+
+  <app-game-header
+    [bookTitle]="current.bookTitle"
+    [health]="current.health"
+    [status]="current.status"
+    [saved]="saved()"
+    (saveRequested)="save(current)"
+    (pauseRequested)="pause(current)"
+  />
+
+  @if (choosing()) {
+    <mat-progress-bar mode="indeterminate" class="game__progress" aria-label="Applying choice" />
+  }
+
+  <main class="game">
+    <article class="story" aria-labelledby="chapter-title">
+      <h1 id="chapter-title" class="story__title" tabindex="-1" #chapterTitle>
+        Chapter {{ current.path.length }}
+      </h1>
+
+      <div aria-live="polite">
+        @if (current.lastConsequence; as consequence) {
+          <p
+            class="consequence"
+            [class.consequence--gain]="consequence.type === 'GAIN_HEALTH'"
+            role="status"
+          >
+            <mat-icon aria-hidden="true">
+              {{ consequence.type === 'GAIN_HEALTH' ? 'favorite' : 'heart_broken' }}
+            </mat-icon>
+            <span class="consequence__text">{{ consequence.text }}</span>
+            <strong class="consequence__value">
+              {{ consequence.type === 'GAIN_HEALTH' ? '+' : '−' }}{{ consequence.value }}
+              <span class="visually-hidden">health</span>
+            </strong>
+          </p>
+        }
+      </div>
+
+      @for (paragraph of paragraphs(); track $index) {
+        <p class="story__text">{{ paragraph }}</p>
+      }
+
+      @switch (current.status) {
+        @case ('IN_PROGRESS') {
+          <hr class="story__divider" />
+          <h2 class="choices__title" id="choices-title">What do you choose?</h2>
+          <ol class="choices" aria-labelledby="choices-title">
+            @for (option of current.section.options; track option.index) {
+              <li>
+                <button
+                  type="button"
+                  class="choice"
+                  [disabled]="choosing()"
+                  (click)="choose(current, option)"
+                >
+                  <span class="choice__number" aria-hidden="true">{{ option.index + 1 }}</span>
+                  <span class="choice__text">{{ option.description }}</span>
+                </button>
+              </li>
+            }
+          </ol>
+        }
+        @case ('COMPLETED') {
+          <section class="ending ending--won" role="status" aria-labelledby="ending-title">
+            <mat-icon aria-hidden="true">emoji_events</mat-icon>
+            <h2 id="ending-title">The End</h2>
+            <p>You reached an ending of {{ current.bookTitle }}.</p>
+            <ng-container [ngTemplateOutlet]="endActions" />
+          </section>
+        }
+        @case ('DEAD') {
+          <section class="ending ending--dead" role="status" aria-labelledby="ending-title">
+            <mat-icon aria-hidden="true">skull</mat-icon>
+            <h2 id="ending-title">You have perished</h2>
+            <p>Your health dropped to zero. The adventure is over.</p>
+            <ng-container [ngTemplateOutlet]="endActions" />
+          </section>
+        }
+      }
+
+      <ng-template #endActions>
+        <div class="ending__actions">
+          <a matButton="outlined" routerLink="/">Back to Library</a>
+          <button
+            matButton="filled"
+            type="button"
+            class="begin-quest"
+            [disabled]="restarting()"
+            (click)="playAgain(current)"
+          >
+            <mat-icon aria-hidden="true">replay</mat-icon>
+            Play again
+          </button>
+        </div>
+      </ng-template>
+    </article>
+  </main>
+} @else {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading the adventure" />
+}

@@ -1,0 +1,123 @@
+<header class="hero">
+  <div class="hero__content">
+    <h1 class="hero__title">
+      <span aria-hidden="true">✨</span> Adventure Awaits <span aria-hidden="true">✨</span>
+    </h1>
+    <p class="hero__subtitle">
+      Embark on epic quests where every choice shapes your destiny. Explore mystical realms, solve
+      ancient mysteries, and become the hero of your own story.
+    </p>
+    @if (catalog.hasValue()) {
+      <p class="hero__count">
+        <mat-icon aria-hidden="true">auto_stories</mat-icon>
+        @let count = catalog.value().length;
+        {{ count }} Epic {{ count === 1 ? 'Adventure' : 'Adventures' }} Available
+      </p>
+    }
+  </div>
+</header>
+
+<main class="library">
+  <section class="library__intro">
+    <h2><span aria-hidden="true">📚</span> The Adventure Library</h2>
+    <p>
+      Choose your next adventure from our collection of interactive tales. Each book offers unique
+      paths and multiple endings based on your choices.
+    </p>
+  </section>
+
+  <div class="library__controls">
+    <div class="library__search-row">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+        <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+        <input
+          matInput
+          type="search"
+          placeholder="Search adventures..."
+          aria-label="Search adventures by title or author"
+          [value]="searchText()"
+          (input)="onSearch($event)"
+        />
+      </mat-form-field>
+      <button matButton="outlined" type="button" class="library__add" (click)="addBook()">
+        <mat-icon aria-hidden="true">library_add</mat-icon>
+        Add a book
+      </button>
+    </div>
+
+    <div class="filters">
+      <span class="filters__label" id="filters-label">
+        <mat-icon aria-hidden="true">filter_list</mat-icon> Filters
+      </span>
+      @if (categories().length > 0) {
+        <span class="visually-hidden" id="category-filter-label">by category</span>
+        <mat-chip-listbox
+          aria-labelledby="filters-label category-filter-label"
+          [value]="category()"
+          (change)="onCategoryChange($event)"
+        >
+          @for (name of categories(); track name) {
+            <mat-chip-option [value]="name">{{ name }}</mat-chip-option>
+          }
+        </mat-chip-listbox>
+      }
+      <span class="visually-hidden" id="difficulty-filter-label">by difficulty</span>
+      <mat-chip-listbox
+        aria-labelledby="filters-label difficulty-filter-label"
+        [value]="difficulty()"
+        (change)="onDifficultyChange($event)"
+      >
+        @for (level of difficulties; track level) {
+          <mat-chip-option [value]="level">{{ level | titlecase }}</mat-chip-option>
+        }
+      </mat-chip-listbox>
+    </div>
+  </div>
+
+  @if (books.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading adventures" />
+  }
+
+  @if (problem(); as problem) {
+    <div class="library__message library__message--error" role="alert">
+      <mat-icon aria-hidden="true">cloud_off</mat-icon>
+      <p>
+        <strong>{{ problem.title ?? 'Something went wrong' }}</strong>
+        {{ problem.detail }}
+      </p>
+      <button matButton="outlined" type="button" (click)="reload()">Try again</button>
+    </div>
+  } @else if (books.hasValue()) {
+    @if (books.value().length === 0) {
+      <div class="library__message" role="status">
+        <mat-icon aria-hidden="true">search_off</mat-icon>
+        <p>
+          @if (filtered()) {
+            No adventures match your search.
+          } @else {
+            No adventures available yet.
+          }
+        </p>
+        @if (filtered()) {
+          <button matButton="outlined" type="button" (click)="clearFilters()">Clear filters</button>
+        }
+      </div>
+    } @else {
+      <ul class="library__grid" aria-label="Adventures">
+        @for (book of books.value(); track book.id) {
+          <li>
+            @let saved = savedGames.forBook(book.id);
+            <app-book-card
+              [book]="book"
+              [savedGame]="saved"
+              [starting]="startingBookId() === book.id"
+              [busy]="startingBookId() !== null"
+              (beginQuest)="startQuest(book)"
+              (continueQuest)="saved && continueQuest(saved)"
+            />
+          </li>
+        }
+      </ul>
+    }
+  }
+</main>

@@ -1,0 +1,76 @@
+<h2 mat-dialog-title>Add a book</h2>
+
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <mat-dialog-content>
+    <p class="intro">
+      Upload a book file in the same JSON format as the provided books; its id comes from the file
+      name. A book that breaks the rules is added too, with the reasons it cannot be played.
+    </p>
+
+    <div class="file">
+      <input
+        #fileInput
+        id="book-file"
+        type="file"
+        accept=".json,application/json"
+        class="visually-hidden"
+        tabindex="-1"
+        aria-hidden="true"
+        (change)="onFileSelected($event)"
+      />
+      <button
+        matButton="outlined"
+        type="button"
+        aria-describedby="book-file-name"
+        (click)="fileInput.click()"
+      >
+        <mat-icon aria-hidden="true">upload_file</mat-icon>
+        Choose a file
+      </button>
+      <span class="file__name" id="book-file-name">{{ file()?.name ?? 'No file chosen' }}</span>
+    </div>
+    @if (fileError(); as error) {
+      <p class="error" role="alert">{{ error }}</p>
+    }
+
+    <mat-form-field appearance="outline">
+      <mat-label>Category (optional)</mat-label>
+      <input matInput formControlName="category" [matAutocomplete]="categories" />
+      <mat-autocomplete #categories="matAutocomplete">
+        @for (category of suggestions(); track category) {
+          <mat-option [value]="category">{{ category }}</mat-option>
+        }
+      </mat-autocomplete>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Tags (optional)</mat-label>
+      <input matInput formControlName="tags" placeholder="Magic, Dragons" />
+      <mat-hint>Separate tags with commas</mat-hint>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Description (optional)</mat-label>
+      <textarea matInput formControlName="description" rows="3" maxlength="500"></textarea>
+    </mat-form-field>
+
+    @if (problem(); as problem) {
+      <div class="error" role="alert">
+        <strong>{{ problem.title ?? 'The book could not be added' }}</strong>
+        {{ problem.detail }}
+      </div>
+    }
+  </mat-dialog-content>
+
+  @if (uploading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Uploading the book" />
+  }
+
+  <mat-dialog-actions align="end">
+    <button matButton type="button" mat-dialog-close>Cancel</button>
+    <button matButton="filled" type="submit" class="begin-quest" [disabled]="uploading()">
+      <mat-icon aria-hidden="true">library_add</mat-icon>
+      Add book
+    </button>
+  </mat-dialog-actions>
+</form>

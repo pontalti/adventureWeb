@@ -1,0 +1,104 @@
+services:
+  # ---------- book storage ----------
+  rustfs:
+    # S3-compatible object store holding the books (bucket adventure-books)
+    image: rustfs/rustfs:1.0.6
+    container_name: adventure-rustfs
+    restart: unless-stopped
+    ports:
+      - "9000:9000"   # S3 API
+      - "9001:9001"   # web console
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-rustfsadmin}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-rustfsadmin}
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_CONSOLE_ENABLE: "true"
+    volumes:
+      - rustfs-data:/data
+    networks:
+      - adventure-network
+
+  # ---------- backend ----------
+  api:
+    build:
+      # The Dockerfile lives here; the sources come from the backend folder,
+      # exposed to it as the named context `backend`.
+      context: docker/backend
+      dockerfile: app.dockerfile
+      additional_contexts:
+        backend: ${BACKEND_DIR:-../adventure}
+    image: adventure:latest
+    container_name: adventure-api
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+      - "8000:8000"
+    depends_on:
+      # Only started first: the API itself waits until RustFS answers
+      # (adventure.books.s3.startup-timeout), so no health check is needed here.
+      - rustfs
+    environment:
+      # Saved games: one JSON file per game (FileGameRepository)
+      ADVENTURE_GAMES_DIRECTORY: /app/data/games
+      # Books in RustFS (S3BookRepository); the provided books are copied on first start
+      ADVENTURE_BOOKS_STORAGE: s3
+      ADVENTURE_BOOKS_S3_ENDPOINT: http://rustfs:9000
+      ADVENTURE_BOOKS_S3_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-rustfsadmin}
+      ADVENTURE_BOOKS_S3_SECRET_KEY: ${RUSTFS_SECRET_KEY:-rustfsadmin}
+      ADVENTURE_BOOKS_S3_BUCKET: adventure-books
+    volumes:
+      # Keep saved games when the container is recreated
+      - adventure-games:/app/data/games
+    healthcheck:
+      # wget comes with busybox in the alpine JRE image; curl does not.
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/actuator/health"]
+      interval: 10s
+      timeout: 3s
+      # Failures during this window do not count: the JVM takes a while.
+      start_period: 40s
+      retries: 10
+    networks:
+      - adventure-network
+
+  # ---------- frontend ----------
+  web:
+    build:
+      context: .
+      dockerfile: docker/ui/app.dockerfile
+    image: adventure-web:latest
+    container_name: adventure-web-ssr
+    restart: unless-stopped
+    depends_on:
+      # service_healthy, not service_started: a running container says nothing
+      # about the API answering requests.
+      api:
+        condition: service_healthy
+    ports:
+      # The SSR server listens on 4000 inside the container.
+      - "4200:4000"
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      HOST: 0.0.0.0
+      NG_ALLOWED_HOSTS: localhost,127.0.0.1
+      # Where the SSR server forwards /api (src/api-proxy.ts, mounted in src/server.ts).
+      # Inside the network the backend is reached by service name.
+      API_TARGET: http://api:8080
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:4000/"]
+      interval: 10s
+      timeout: 3s
+      start_period: 15s
+      retries: 10
+    networks:
+      - adventure-network
+
+networks:
+  adventure-network:
+    driver: bridge
+
+volumes:
+  adventure-games:
+  rustfs-data:

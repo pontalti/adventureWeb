@@ -1,0 +1,92 @@
+<article class="card" [class.card--invalid]="!book().playable" [attr.aria-labelledby]="titleId">
+  <h3 class="card__title" [id]="titleId">{{ book().title }}</h3>
+  <p class="card__author">by {{ book().author }}</p>
+
+  @if (book().description) {
+    <p class="card__description">{{ book().description }}</p>
+  }
+
+  <div class="card__badges">
+    <span class="badge" [class]="difficultyClass()">{{ book().difficulty | titlecase }}</span>
+    @if (book().category; as category) {
+      <span class="badge badge--category">{{ category }}</span>
+    }
+    @if (!book().playable) {
+      <span class="badge badge--invalid">
+        <mat-icon aria-hidden="true">error</mat-icon>
+        Invalid book
+      </span>
+    }
+  </div>
+
+  <p class="card__meta">
+    <span class="card__meta-item">
+      <mat-icon aria-hidden="true">schedule</mat-icon>
+      ~{{ book().estimatedMinutes }} min
+    </span>
+    <span class="card__meta-item">
+      <mat-icon aria-hidden="true">menu_book</mat-icon>
+      {{ book().sectionCount }} chapters
+    </span>
+  </p>
+
+  @if (book().tags.length > 0) {
+    <ul class="card__tags" aria-label="Tags">
+      @for (tag of book().tags; track tag) {
+        <li class="tag">{{ tag }}</li>
+      }
+    </ul>
+  }
+
+  @if (!book().playable) {
+    <div class="card__problems" role="note">
+      <p>This book cannot be played:</p>
+      <ul>
+        @for (violation of book().violations; track $index) {
+          <li>{{ violation.message }}</li>
+        }
+      </ul>
+    </div>
+  }
+
+  @if (resumable(); as saved) {
+    <p class="card__saved">
+      <mat-icon aria-hidden="true">bookmark</mat-icon>
+      Saved {{ saved.savedAt | date: 'MMM d, HH:mm' }} · Chapter {{ saved.chapter }} ·
+      {{ saved.health }} health
+    </p>
+    <div class="card__actions">
+      <button
+        matButton="filled"
+        type="button"
+        class="begin-quest"
+        [disabled]="busy()"
+        (click)="continueQuest.emit()"
+      >
+        <mat-icon aria-hidden="true">play_arrow</mat-icon>
+        Continue
+      </button>
+      <button matButton type="button" [disabled]="!canStart()" (click)="beginQuest.emit()">
+        @if (starting()) {
+          <mat-progress-spinner mode="indeterminate" diameter="18" aria-label="Starting quest" />
+        }
+        Start over
+      </button>
+    </div>
+  } @else {
+    <button
+      matButton="filled"
+      type="button"
+      class="begin-quest card__action"
+      [disabled]="!canStart()"
+      (click)="beginQuest.emit()"
+    >
+      @if (starting()) {
+        <mat-progress-spinner mode="indeterminate" diameter="18" aria-label="Starting quest" />
+      } @else {
+        <mat-icon aria-hidden="true">{{ book().playable ? 'star' : 'block' }}</mat-icon>
+      }
+      {{ book().playable ? 'Begin Quest' : 'Unavailable' }}
+    </button>
+  }
+</article>

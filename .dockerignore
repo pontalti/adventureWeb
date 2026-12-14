@@ -1,0 +1,14 @@
+# .dockerignore
+.git
+.github
+.angular
+.vscode
+node_modules
+dist
+out-tsc
+coverage
+npm-debug.log
+Dockerfile
+.dockerignore
+apache-vhost.conf
+entrypoint.sh

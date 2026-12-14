@@ -1,0 +1,65 @@
+<header class="game-header">
+  <a matButton routerLink="/" class="game-header__back">
+    <mat-icon aria-hidden="true">arrow_back</mat-icon>
+    Back to Library
+  </a>
+
+  <span class="game-header__book">
+    <mat-icon aria-hidden="true">menu_book</mat-icon>
+    {{ bookTitle() }}
+  </span>
+
+  <div class="game-header__actions">
+    <div
+      class="health"
+      [class.health--low]="lowHealth()"
+      role="meter"
+      aria-label="Health"
+      aria-valuemin="0"
+      [attr.aria-valuemax]="maxHealth()"
+      [attr.aria-valuenow]="health()"
+    >
+      <mat-icon aria-hidden="true">favorite</mat-icon>
+      <span class="health__value">{{ health() }} / {{ maxHealth() }}</span>
+      <mat-progress-bar
+        class="health__bar"
+        mode="determinate"
+        aria-hidden="true"
+        [value]="healthPercent()"
+      />
+    </div>
+
+    @if (saved()) {
+      <span
+        class="game-header__saved"
+        role="status"
+        matTooltip="Saved: from now on your progress is kept after every choice"
+      >
+        <mat-icon aria-hidden="true">cloud_done</mat-icon>
+        <span class="game-header__label">Saved</span>
+      </span>
+    } @else {
+      <button
+        matButton="outlined"
+        type="button"
+        aria-label="Save progress"
+        [disabled]="!inProgress()"
+        (click)="saveRequested.emit()"
+      >
+        <mat-icon aria-hidden="true">save</mat-icon>
+        <span class="game-header__label">Save Progress</span>
+      </button>
+    }
+
+    <button
+      matIconButton
+      type="button"
+      aria-label="Pause the game"
+      matTooltip="Pause"
+      [disabled]="!inProgress()"
+      (click)="pauseRequested.emit()"
+    >
+      <mat-icon>pause</mat-icon>
+    </button>
+  </div>
+</header>

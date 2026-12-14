@@ -1,0 +1,112 @@
+// Angular Material (M3) theme built from the colors of the expected design.
+// Palettes are generated in _theme-colors.scss:
+//   ng generate @angular/material:theme-color --primary-color=#c8892a --tertiary-color=#6b5445 --neutral-color=#7a6656
+@use '@angular/material' as mat;
+@use './theme-colors' as theme;
+
+html {
+  height: 100%;
+  color-scheme: light;
+
+  @include mat.theme(
+    (
+      color: (
+        primary: theme.$primary-palette,
+        tertiary: theme.$tertiary-palette,
+      ),
+      typography: (
+        plain-family: var(--font-serif),
+        brand-family: var(--font-serif),
+      ),
+      density: 0,
+    )
+  );
+
+  // Parchment surfaces instead of the generated neutral ones
+  @include mat.theme-overrides(
+    (
+      surface: #fffdf9,
+      surface-container-low: #fbf7f1,
+      surface-container: #f7f3ee,
+      surface-container-high: #f1eae1,
+    )
+  );
+}
+
+// App-level design tokens for our own components (hero, cards, difficulty badges...)
+:root {
+  --font-serif: Georgia, 'Times New Roman', serif;
+
+  --color-bg: #f7f3ee;
+  --color-surface: #fffdf9;
+  --color-border: #e7ddd0;
+  --color-hero: #6b5445;
+  --color-hero-text: #fdf6ec;
+  --color-text: #3b2a20;
+  --color-text-muted: #7a6656;
+  --color-gold: #e2ae3c;
+  --color-gold-dark: #c8892a;
+  --color-gold-text: #4a3412;
+
+  --color-easy-bg: #dff3e2;
+  --color-easy-text: #2f6b3a;
+  --color-medium-bg: #fdecc8;
+  --color-medium-text: #8a5a00;
+  --color-hard-bg: #fbdcdc;
+  --color-hard-text: #a03030;
+  --color-category-bg: #f3e9da;
+  --color-category-text: #6b5445;
+  --color-tag-bg: #ece6df;
+  --color-danger: #b23b3b;
+  --color-success: #2f6b3a;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-pill: 999px;
+  --shadow-card: 0 2px 10px rgb(59 42 32 / 8%);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: var(--mat-sys-body-large);
+  font-family: var(--font-serif);
+}
+
+// Gold call-to-action from the design ("Begin Quest"), on top of a filled Material button
+.begin-quest {
+  @include mat.button-overrides(
+    (
+      filled-container-color: var(--color-gold),
+      filled-label-text-color: var(--color-gold-text),
+      filled-container-shape: var(--radius-sm),
+    )
+  );
+
+  &:not(:disabled, .mat-mdc-button-disabled) {
+    background-image: linear-gradient(180deg, var(--color-gold) 0%, var(--color-gold-dark) 100%);
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.placeholder {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}

@@ -1,0 +1,5 @@
+# Keep shell scripts with LF line endings, even on Windows (core.autocrlf=true):
+# a CRLF shebang ("#!/bin/sh\r") makes the container fail with "entrypoint.sh: not found".
+* text=auto
+*.sh text eol=lf
+docker/** text eol=lf
